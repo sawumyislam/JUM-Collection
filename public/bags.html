@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JUM COLLECTION — Bag Collection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/pages.css" />
+</head>
+
+<body>
+    <header id="site-header-mount"></header>
+
+    <main id="collection-page" data-default-category="bags">
+        <section class="collection-header">
+            <div class="container">
+                <nav class="breadcrumbs" aria-label="Breadcrumb">
+                    <a href="index.html">Home</a>
+                    <span>/</span>
+                    <span id="breadcrumb-current">Bag</span>
+                </nav>
+                <h1 class="section-title" id="collection-title">Bag</h1>
+                <p class="section-subtitle" id="collection-desc">Structured everyday totes, Chinese bags, and polished carryalls.</p>
+            </div>
+        </section>
+
+        <section class="container collection-controls-wrap">
+            <div class="filter-pills" id="group-chips-mount"></div>
+
+            <div class="filter-toolbar">
+                <div class="filter-toolbar-left">
+                    <input id="filter-search" type="search" class="toolbar-input" placeholder="Filter bags by title, SKU, color..." aria-label="Filter bags" />
+                    <select id="filter-price" class="toolbar-select" aria-label="Filter by price range"></select>
+                    <label class="stock-toggle">
+                        <input id="filter-instock" type="checkbox" />
+                        <span>In stock only</span>
+                    </label>
+                </div>
+                <div class="filter-toolbar-right">
+                    <span id="collection-count">0 products</span>
+                    <select id="filter-sort" class="toolbar-select" aria-label="Sort products">
+                        <option value="featured">Sort: Featured</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="price-desc">Price: High to Low</option>
+                        <option value="title-asc">Name: A–Z</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="product-grid" id="collection-grid">
+                <div class="state-box">Loading bags...</div>
+            </div>
+        </section>
+    </main>
+
+    <footer id="site-footer-mount"></footer>
+    <script type="module" src="js/pages/collection.js"></script>
+</body>
+
+</html>

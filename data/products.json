@@ -1,0 +1,115 @@
+[
+  {
+    "id": "101",
+    "category": "Electronics",
+    "title": "bags",
+    "description": "High-quality noise-cancelling earbuds.",
+    "price": "49.99",
+    "imageUrl": "https://example.com/img1.jpg",
+    "href": "product.html?id=101",
+    "whatsappText": "Hi, I want to buy the Wireless Earbuds.",
+    "featured": true,
+    "meta": [
+      "Bluetooth 5.0",
+      "Water Resistant",
+      "Black",
+      "In Stock"
+    ],
+    "mini1": {
+      "title": "Battery",
+      "desc": "24 Hours"
+    },
+    "mini2": {
+      "title": "Warranty",
+      "desc": "1 Year"
+    }
+  },
+  {
+    "id": "102",
+    "category": "Apparel",
+    "title": "bags",
+    "description": "100% organic cotton basic tee.",
+    "price": "19.99",
+    "imageUrl": "https://example.com/img2.jpg",
+    "href": "product.html?id=102",
+    "whatsappText": "Hi, I want to buy the Cotton T-Shirt.",
+    "featured": false,
+    "meta": [
+      "Unisex",
+      "Machine Washable",
+      "White",
+      "Limited"
+    ],
+    "mini1": {
+      "title": "Material",
+      "desc": "Organic Cotton"
+    },
+    "mini2": {
+      "title": "Fit",
+      "desc": "Regular"
+    }
+  },
+  {
+    "id": "103",
+    "category": "Home Goods",
+    "title": "dresses",
+    "description": "Handcrafted 12oz ceramic mug.",
+    "price": "14.5",
+    "imageUrl": "https://example.com/img3.jpg",
+    "href": "product.html?id=103",
+    "whatsappText": "Hi, I am interested in the Ceramic Coffee Mug.",
+    "featured": false,
+    "meta": [
+      "Handmade",
+      "Ceramic"
+    ],
+    "mini1": {
+      "title": "Volume",
+      "desc": "12 oz"
+    },
+    "mini2": {
+      "title": "Care",
+      "desc": "Microwave Safe"
+    }
+  },
+  {
+    "id": "104",
+    "category": "Shirt",
+    "title": "dresses",
+    "description": "100%",
+    "price": "14.5",
+    "imageUrl": "https://pixabay.com/photos/apparel-boutique-bags-shoes-shop-1850804/",
+    "href": "product.html?id=104",
+    "whatsappText": "Hhii",
+    "featured": true,
+    "meta": [],
+    "mini1": {
+      "title": "Style Details",
+      "desc": ""
+    },
+    "mini2": {
+      "title": "Perfect For",
+      "desc": ""
+    }
+  },
+  {
+    "id": "105",
+    "category": "Shirt",
+    "title": "dresses",
+    "description": "13454%",
+    "price": "155",
+    "imageUrl": "https://pixabay.com/photos/apparel-boutique-bags-shoes-shop-1850804/",
+    "href": "product.html?id=105",
+    "whatsappText": "dsfew",
+    "featured": true,
+    "meta": [],
+    "mini1": {
+      "title": "Style Details",
+      "desc": ""
+    },
+    "mini2": {
+      "title": "Perfect For",
+      "desc": ""
+    }
+  }
+]

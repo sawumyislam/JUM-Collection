@@ -1,0 +1,49 @@
+:root {
+  color-scheme: light;
+
+  /* Surfaces (Store bg-white + subtle red/stone shades) */
+  --bg-page: #ffffff;
+  --bg-surface: #faf8f8;
+  --bg-surface-alt: #f4efef;
+  --bg-red-tint: #fdf2f3;
+  --bg-red-shade: #f9dfe2;
+
+  /* Brand Reds (Deshal-inspired heritage crimson + maroon shades) */
+  --primary-red: #9e1b24;
+  --primary-red-hover: #7e131b;
+  --primary-red-soft: rgba(158, 27, 36, 0.1);
+  --primary-red-deep: #420e12;
+  --footer-bottom: #180708;
+
+  /* Text & Borders */
+  --text-primary: #1d1616;
+  --text-secondary: #5c5050;
+  --text-muted: #7a6d6d;
+  --text-on-red: #ffffff;
+  --border-subtle: #eae3e3;
+  --border-strong: #d5c8c8;
+
+  /* Status */
+  --status-success: #1b6b3a;
+  --status-warning: #9a5b13;
+  --status-danger: #9e1b24;
+
+  /* Typography */
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Open Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Geometry & Elevation */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 10px rgba(29, 22, 22, 0.05);
+  --shadow-md: 0 10px 30px rgba(29, 22, 22, 0.08);
+  --shadow-lg: 0 20px 50px rgba(29, 22, 22, 0.14);
+
+  /* Layout */
+  --container-max: 1240px;
+  --header-height: 68px;
+  --transition-fast: 180ms ease;
+}

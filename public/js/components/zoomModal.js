@@ -1,38 +1,47 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const zoomableImages = document.querySelectorAll(".zoomable");
+/**
+ * Accessible image zoom lightbox controller.
+ */
+export function initZoomModal() {
   const overlay = document.getElementById("zoomOverlay");
   const zoomImage = document.getElementById("zoomImage");
   const closeButton = document.getElementById("zoomClose");
 
   if (!overlay || !zoomImage || !closeButton) {
-    return;
+    return { open: () => {}, close: () => {} };
   }
 
-  function openZoom(src, alt) {
+  let lastTrigger = null;
+
+  function open(src, alt, triggerEl = null) {
+    lastTrigger = triggerEl || document.activeElement;
     zoomImage.src = src;
     zoomImage.alt = alt || "Zoomed product image";
     overlay.classList.add("visible");
+    overlay.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
+    closeButton.focus();
   }
 
-  function closeZoom() {
+  function close() {
     overlay.classList.remove("visible");
+    overlay.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
+    if (lastTrigger && typeof lastTrigger.focus === "function") {
+      lastTrigger.focus();
+    }
   }
-
-  zoomableImages.forEach((img) => {
-    img.addEventListener("click", () => openZoom(img.src, img.alt));
-  });
 
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay || event.target === closeButton) {
-      closeZoom();
+      close();
     }
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && overlay.classList.contains("visible")) {
-      closeZoom();
+      close();
     }
   });
-});
+
+  return { open, close };
+}
