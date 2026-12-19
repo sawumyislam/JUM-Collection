@@ -4,7 +4,7 @@ const fs = require("node:fs").promises;
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
-const { Duplex } = require("node:stream");
+const { PassThrough } = require("node:stream");
 
 const { loadConfig } = require("../src/config");
 const { createProductStore } = require("../src/services/productStore");
@@ -13,24 +13,30 @@ const { createApp } = require("../src/app");
 /**
  * Dispatch an HTTP request directly through an Express app without opening a TCP socket.
  */
-function invokeApp(app, { method = "GET", url = "/", headers = {} } = {}) {
+function invokeApp(app, { method = "GET", url = "/", headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
-    const chunks = [];
-    const socket = new Duplex({
-      read() {},
-      write(chunk, _enc, cb) {
-        chunks.push(Buffer.from(chunk));
-        cb();
-      },
-    });
+    const socket = new PassThrough();
     socket.remoteAddress = "127.0.0.1";
 
     const req = new http.IncomingMessage(socket);
     req.method = method;
     req.url = url;
-    req.headers = Object.fromEntries(
+
+    const payloadBuffer =
+      body !== undefined
+        ? Buffer.from(typeof body === "string" ? body : JSON.stringify(body), "utf8")
+        : null;
+
+    const normalizedHeaders = Object.fromEntries(
       Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]),
     );
+    if (payloadBuffer) {
+      if (!normalizedHeaders["content-type"]) {
+        normalizedHeaders["content-type"] = "application/json";
+      }
+      normalizedHeaders["content-length"] = String(payloadBuffer.length);
+    }
+    req.headers = normalizedHeaders;
 
     const res = new http.ServerResponse(req);
     res.assignSocket(socket);
@@ -39,7 +45,25 @@ function invokeApp(app, { method = "GET", url = "/", headers = {} } = {}) {
     const origWrite = res.write.bind(res);
     const origEnd = res.end.bind(res);
 
+    let settled = false;
+    const finishResponse = () => {
+      if (settled) return;
+      settled = true;
+      const text = Buffer.concat(bodyChunks).toString("utf8");
+      const rawHeaders = res.getHeaders();
+      resolve({
+        status: res.statusCode,
+        headers: rawHeaders,
+        text,
+        json: () => JSON.parse(text),
+      });
+    };
+
     res.write = (chunk, encoding, cb) => {
+      if (typeof encoding === "function") {
+        cb = encoding;
+        encoding = undefined;
+      }
       if (chunk) {
         bodyChunks.push(
           Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding),
@@ -49,28 +73,31 @@ function invokeApp(app, { method = "GET", url = "/", headers = {} } = {}) {
     };
 
     res.end = (chunk, encoding, cb) => {
+      if (typeof chunk === "function") {
+        cb = chunk;
+        chunk = undefined;
+      } else if (typeof encoding === "function") {
+        cb = encoding;
+        encoding = undefined;
+      }
       if (chunk) {
         bodyChunks.push(
           Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding),
         );
       }
-      return origEnd(chunk, encoding, cb);
+      const ret = origEnd(chunk, encoding, cb);
+      queueMicrotask(finishResponse);
+      return ret;
     };
 
-    res.on("finish", () => {
-      const text = Buffer.concat(bodyChunks).toString("utf8");
-      const rawHeaders = res.getHeaders();
-      resolve({
-        status: res.statusCode,
-        headers: rawHeaders,
-        text,
-        json: () => JSON.parse(text),
-      });
-    });
+    res.on("finish", finishResponse);
 
     res.on("error", reject);
-    req.push(null);
     app(req, res);
+    if (payloadBuffer) {
+      req.push(payloadBuffer);
+    }
+    req.push(null);
   });
 }
 
@@ -93,21 +120,24 @@ describe("loadConfig", () => {
 
 describe("Express app security & catalog APIs", () => {
   let tmpDir;
+  let dbPath;
+  let productStore;
   let app;
+  const pushedMutations = [];
   const adminPassWithColon = "secret:pass:123";
 
   before(async () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "jum-api-"));
-    const jsonPath = path.join(tmpDir, "products.json");
+    dbPath = path.join(tmpDir, "store.db");
 
     const config = loadConfig({
       NODE_ENV: "production",
       ADMIN_USER: "owner",
       ADMIN_PASS: adminPassWithColon,
     });
-    config.paths.productsJsonPath = jsonPath;
+    config.paths.dbPath = dbPath;
 
-    const productStore = createProductStore(jsonPath);
+    productStore = createProductStore({ dbPath });
     await productStore.saveProducts([
       {
         id: "d-1",
@@ -150,12 +180,19 @@ describe("Express app security & catalog APIs", () => {
 
     const mockSync = {
       sync: async () => ({ count: 2, warnings: [] }),
+      pushMutation: async (action, product) => {
+        pushedMutations.push({ action, id: product.id });
+        return { synced: true, note: `Sheet ${action} ok` };
+      },
     };
 
     app = createApp({ config, productStore, sheetsSync: mockSync });
   });
 
   after(async () => {
+    if (productStore) {
+      productStore.close();
+    }
     if (tmpDir) {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
@@ -173,15 +210,29 @@ describe("Express app security & catalog APIs", () => {
     }
   });
 
-  it("serves public storefront pages", async () => {
-    for (const page of [
+  it("serves public storefront pages and all CSS/JS modules", async () => {
+    for (const asset of [
       "/index.html",
       "/dresses.html",
       "/bags.html",
       "/product.html",
+      "/css/tokens.css",
+      "/css/base.css",
+      "/css/components.css",
+      "/css/pages.css",
+      "/js/api.js",
+      "/js/dom.js",
+      "/js/cartStore.js",
+      "/js/components/siteShell.js",
+      "/js/components/productCard.js",
+      "/js/components/zoomModal.js",
+      "/js/pages/home.js",
+      "/js/pages/collection.js",
+      "/js/pages/product.js",
+      "/js/pages/admin.js",
     ]) {
-      const res = await invokeApp(app, { url: page });
-      assert.equal(res.status, 200, `${page} should return 200`);
+      const res = await invokeApp(app, { url: asset });
+      assert.equal(res.status, 200, `${asset} should return 200`);
     }
   });
 
@@ -260,5 +311,109 @@ describe("Express app security & catalog APIs", () => {
     const bagRedirect = await invokeApp(app, { url: "/bag.html" });
     assert.equal(bagRedirect.status, 301);
     assert.equal(bagRedirect.headers.location, "/bags.html");
+  });
+
+  it("supports authenticated CRUD persisted in SQLite and pushes mutations", async () => {
+    const unauthCreate = await invokeApp(app, {
+      method: "POST",
+      url: "/api/products",
+      body: { sku: "NEW-1", title: "Test", price: "999", category: "dresses", imageUrl: "https://cdn.example.com/x.jpg" },
+    });
+    assert.equal(unauthCreate.status, 401);
+
+    const authHeader = `Basic ${Buffer.from(`owner:${adminPassWithColon}`).toString("base64")}`;
+
+    const createdRes = await invokeApp(app, {
+      method: "POST",
+      url: "/api/products",
+      headers: { Authorization: authHeader },
+      body: {
+        sku: "JUM-BS-99",
+        category: "bedsheet",
+        productType: "Bedsheet",
+        itemGroup: "King Size",
+        title: "Royal Crimson Bedsheet",
+        price: "2100",
+        quantity: "5",
+        color: "Crimson",
+        fabric: "Twill Cotton",
+        care: { wash: "Cold wash", iron: "Warm iron" },
+        imageUrl: "https://cdn.example.com/bed.jpg",
+      },
+    });
+    assert.equal(createdRes.status, 201);
+    assert.equal(createdRes.json().product.id, "JUM-BS-99");
+    assert.equal(createdRes.json().sheetPush.synced, true);
+
+    const dupRes = await invokeApp(app, {
+      method: "POST",
+      url: "/api/products",
+      headers: { Authorization: authHeader },
+      body: {
+        sku: "JUM-BS-99",
+        category: "bedsheet",
+        title: "Duplicate",
+        price: "2100",
+        imageUrl: "https://cdn.example.com/bed.jpg",
+      },
+    });
+    assert.equal(dupRes.status, 409);
+
+    const updatedRes = await invokeApp(app, {
+      method: "PUT",
+      url: "/api/products/JUM-BS-99",
+      headers: { Authorization: authHeader },
+      body: { price: "1950", quantity: 0 },
+    });
+    assert.equal(updatedRes.status, 200);
+    assert.equal(updatedRes.json().product.priceAmount, 1950);
+    assert.equal(updatedRes.json().product.inStock, false);
+
+    // Reload fresh SQLite store instance to prove disk persistence
+    const reloadedStore = createProductStore({ dbPath });
+    await reloadedStore.loadFromDisk();
+    const persisted = reloadedStore.getProductById("JUM-BS-99");
+    assert.equal(persisted.priceAmount, 1950);
+    assert.equal(persisted.inStock, false);
+    reloadedStore.close();
+
+    const deletedRes = await invokeApp(app, {
+      method: "DELETE",
+      url: "/api/products/JUM-BS-99",
+      headers: { Authorization: authHeader },
+    });
+    assert.equal(deletedRes.status, 200);
+    assert.equal(deletedRes.json().deleted.id, "JUM-BS-99");
+
+    const fetchAfterDelete = await invokeApp(app, {
+      url: "/api/products/JUM-BS-99",
+    });
+    assert.equal(fetchAfterDelete.status, 404);
+    assert.deepEqual(pushedMutations.map((m) => m.action), [
+      "create",
+      "update",
+      "delete",
+    ]);
+  });
+
+  it("exposes healthcheck, sets security headers, and handles malformed JSON safely", async () => {
+    const healthRes = await invokeApp(app, { url: "/health" });
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers["x-content-type-options"], "nosniff");
+    assert.equal(healthRes.headers["x-frame-options"], "DENY");
+    assert.equal(healthRes.headers["cache-control"], "no-store");
+    const healthBody = healthRes.json();
+    assert.equal(healthBody.ok, true);
+    assert.equal(healthBody.productsCount, 2);
+
+    const authHeader = `Basic ${Buffer.from(`owner:${adminPassWithColon}`).toString("base64")}`;
+    const badJsonRes = await invokeApp(app, {
+      method: "POST",
+      url: "/api/products",
+      headers: { Authorization: authHeader },
+      body: "{not-valid-json",
+    });
+    assert.equal(badJsonRes.status, 400);
+    assert.equal(badJsonRes.json().error, "Malformed JSON request body.");
   });
 });

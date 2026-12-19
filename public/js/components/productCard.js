@@ -60,7 +60,7 @@ export function createProductCard(
   const addButton = el("button", {
     type: "button",
     className: "btn btn-primary",
-    text: product.inStock ? "Add to Bag" : "Out of Stock",
+    text: product.inStock ? "Add to Cart" : "Out of Stock",
     disabled: !product.inStock,
     onClick: () => {
       const result = addToBag(product, {

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Catalog Sync — JUM COLLECTION</title>
+    <title>Catalog &amp; Database Admin — JUM COLLECTION</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -17,31 +17,129 @@
 <body>
     <header id="site-header-mount"></header>
 
-    <main class="container">
+    <main class="container admin-layout">
         <section class="admin-card">
-            <div>
-                <p class="eyebrow">Catalog Sync</p>
-                <h1 class="section-title">Manage Products from Google Sheets</h1>
-                <p class="section-subtitle">
-                    Edit inventory in the connected Google Sheet, then sync the latest changes atomically to the storefront catalog.
-                </p>
-            </div>
-
-            <div>
-                <button id="sync-button" class="btn btn-primary" type="button">Sync Sheet to Store</button>
-            </div>
-
-            <div class="admin-status-box">
-                <strong>Supported Sheet Columns:</strong>
-                <p>
-                    <strong>Required:</strong> SKU (or id), Category (or Product Type), Title, Price, ImageUrl.<br />
-                    <strong>Catalog Details:</strong> Stock, Quantity, Product Type, Item Group, Color, Fabric, Care-Iron, Care-Wash, Description, Featured, Badge, Sizes, GalleryUrls, WhatsappText.
-                </p>
-                <p>Automatic sync runs every 5 minutes while the server is running.</p>
+            <div class="section-header" style="margin-bottom: 0;">
+                <div>
+                    <p class="eyebrow">Google Sheets &amp; SQLite Database</p>
+                    <h1 class="section-title">Catalog Directory &amp; Sync</h1>
+                    <p class="section-subtitle">
+                        Read, create, update, or delete items in the local SQLite database and keep your connected Google Sheet synchronized.
+                    </p>
+                </div>
+                <button id="sync-button" class="btn btn-primary" type="button">Sync from Google Sheet</button>
             </div>
 
             <div id="result-area" class="admin-status-box">
-                <p>Click sync to update the catalog from Google Sheets.</p>
+                <p>Loading database status...</p>
+            </div>
+        </section>
+
+        <section class="admin-card">
+            <h2 class="section-title" id="form-heading">Add New Product</h2>
+            <form id="product-crud-form" class="admin-form-grid">
+                <label class="admin-field">
+                    <span>SKU *</span>
+                    <input name="sku" required placeholder="e.g. JUM-UF-109" />
+                </label>
+                <label class="admin-field">
+                    <span>Title *</span>
+                    <input name="title" required placeholder="e.g. Jaypuri Lawn 3-Piece" />
+                </label>
+                <label class="admin-field">
+                    <span>Price (BDT) *</span>
+                    <input name="price" required placeholder="e.g. 2450" />
+                </label>
+
+                <label class="admin-field">
+                    <span>Category *</span>
+                    <select name="category" required>
+                        <option value="dresses">Dress</option>
+                        <option value="bags">Bag</option>
+                        <option value="bedsheet">Bedsheet</option>
+                        <option value="accessories">Accessories</option>
+                    </select>
+                </label>
+                <label class="admin-field">
+                    <span>Product Type</span>
+                    <input name="productType" placeholder="e.g. Unstitched Fabrics, Chinese" />
+                </label>
+                <label class="admin-field">
+                    <span>Item Group</span>
+                    <input name="itemGroup" placeholder="e.g. Jomjom, Jaypuri, Chinese" />
+                </label>
+
+                <label class="admin-field">
+                    <span>Quantity</span>
+                    <input name="quantity" type="number" min="0" placeholder="e.g. 10" />
+                </label>
+                <label class="admin-field">
+                    <span>Color</span>
+                    <input name="color" placeholder="e.g. Crimson Red" />
+                </label>
+                <label class="admin-field">
+                    <span>Fabric</span>
+                    <input name="fabric" placeholder="e.g. Pure Cotton Lawn" />
+                </label>
+
+                <label class="admin-field">
+                    <span>Care — Wash</span>
+                    <input name="careWash" placeholder="e.g. Cold hand wash" />
+                </label>
+                <label class="admin-field">
+                    <span>Care — Iron</span>
+                    <input name="careIron" placeholder="e.g. Medium steam iron" />
+                </label>
+                <label class="admin-field">
+                    <span>Badge / Sizes</span>
+                    <input name="badge" placeholder="Badge e.g. New" />
+                </label>
+
+                <label class="admin-field admin-field--full">
+                    <span>Image URL *</span>
+                    <input name="imageUrl" type="url" required placeholder="https://..." />
+                </label>
+
+                <label class="admin-field admin-field--full">
+                    <span>Description</span>
+                    <textarea name="description" rows="2" placeholder="Fabric feel, cut details, or bag compartments..."></textarea>
+                </label>
+
+                <label class="stock-toggle">
+                    <input name="inStock" type="checkbox" checked />
+                    <span>In Stock</span>
+                </label>
+                <label class="stock-toggle">
+                    <input name="featured" type="checkbox" />
+                    <span>Featured on Homepage</span>
+                </label>
+
+                <div class="admin-field admin-field--full admin-actions-row">
+                    <button id="crud-submit-btn" type="submit" class="btn btn-primary">Create Product</button>
+                    <button id="crud-cancel-btn" type="button" class="btn btn-outline" hidden>Cancel Edit</button>
+                    <span id="crud-feedback"></span>
+                </div>
+            </form>
+        </section>
+
+        <section class="admin-card">
+            <div class="section-header" style="margin-bottom: 0;">
+                <h2 class="section-title">Products in Database (<span id="inventory-count">0</span>)</h2>
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Title</th>
+                            <th>Category / Group</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-tbody"></tbody>
+                </table>
             </div>
         </section>
     </main>

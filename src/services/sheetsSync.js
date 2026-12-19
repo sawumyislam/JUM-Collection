@@ -275,6 +275,13 @@ function createSheetsSyncService({
   let inFlightSync = null;
 
   async function sync() {
+    if (!sheetsConfig.webAppUrl) {
+      const msg =
+        "GOOGLE_SHEETS_WEB_APP_URL is not configured. Deploy google-apps-script/Code.gs and set the Web App URL.";
+      productStore.recordSyncError(msg);
+      throw new Error(msg);
+    }
+
     if (inFlightSync) {
       return inFlightSync;
     }
@@ -331,7 +338,51 @@ function createSheetsSyncService({
     return inFlightSync;
   }
 
-  return { sync };
+  async function pushMutation(action, product) {
+    if (!sheetsConfig.webAppUrl) {
+      return { synced: false, note: "No Google Sheets Web App URL configured." };
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(
+      () => controller.abort(),
+      sheetsConfig.fetchTimeoutMs,
+    );
+
+    try {
+      const response = await fetchImpl(sheetsConfig.webAppUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action, product }),
+        signal: controller.signal,
+      });
+      const text = await response.text();
+      if (!response.ok) {
+        return { synced: false, note: `Sheet returned HTTP ${response.status}.` };
+      }
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed.error) {
+          return { synced: false, note: parsed.error };
+        }
+        return { synced: true, note: parsed.message || "Updated in Google Sheet." };
+      } catch {
+        return { synced: false, note: "Apps Script doPost() is not deployed yet." };
+      }
+    } catch (error) {
+      return {
+        synced: false,
+        note:
+          error.name === "AbortError"
+            ? "Google Sheet push timed out."
+            : error.message || "Google Sheet push failed.",
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  return { sync, pushMutation };
 }
 
 module.exports = {

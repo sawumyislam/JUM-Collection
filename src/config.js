@@ -1,7 +1,6 @@
 const path = require("path");
 
-const DEFAULT_SHEETS_URL =
-  "https://script.google.com/macros/s/AKfycbwo8YGOew2ZiPh6CX42hHqpOgHUwrNf3-i5rozaNSJ3HzDbcislCErFgg49vKY22iXaXg/exec";
+const DEFAULT_SPREADSHEET_ID = "12uSqLG0-5yj6Q1L_byJ_eXShnFug0Ejn_6GXLos1jho";
 
 const ROOT_DIR = path.resolve(__dirname, "..");
 
@@ -84,6 +83,7 @@ function loadConfig(env = process.env) {
       rootDir: ROOT_DIR,
       publicDir: path.join(ROOT_DIR, "public"),
       dataDir: path.join(ROOT_DIR, "data"),
+      dbPath: env.SQLITE_DB_PATH || path.join(ROOT_DIR, "data", "store.db"),
       productsJsonPath: path.join(ROOT_DIR, "data", "products.json"),
     },
     admin: {
@@ -92,7 +92,8 @@ function loadConfig(env = process.env) {
       usingDefaultAdminCreds,
     },
     sheets: {
-      webAppUrl: env.GOOGLE_SHEETS_WEB_APP_URL || DEFAULT_SHEETS_URL,
+      spreadsheetId: env.GOOGLE_SHEETS_SPREADSHEET_ID || DEFAULT_SPREADSHEET_ID,
+      webAppUrl: String(env.GOOGLE_SHEETS_WEB_APP_URL || "").trim(),
       syncIntervalMs:
         Number.isFinite(syncIntervalMs) && syncIntervalMs >= 10000
           ? syncIntervalMs

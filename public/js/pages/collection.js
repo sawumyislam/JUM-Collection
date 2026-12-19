@@ -124,8 +124,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  function syncUrlParams() {
+    const nextParams = new URLSearchParams();
+    if (state.category && state.category !== defaultCategory) {
+      nextParams.set("category", state.category);
+    }
+    if (state.itemGroup) {
+      nextParams.set("itemGroup", state.itemGroup);
+    }
+    if (state.q) {
+      nextParams.set("q", state.q);
+    }
+    const qs = nextParams.toString();
+    const nextUrl = qs ? `${location.pathname}?${qs}` : location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
   async function loadAndRender() {
     if (!gridMount) return;
+    syncUrlParams();
     clearNode(gridMount);
     gridMount.appendChild(
       el("div", { className: "state-box", text: "Loading collection..." }),

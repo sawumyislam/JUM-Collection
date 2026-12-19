@@ -222,12 +222,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const addToBagBtn = el("button", {
       type: "button",
       className: "btn btn-primary",
-      text: product.inStock ? "Add to Bag" : "Out of Stock",
+      text: product.inStock ? "Add to Cart" : "Out of Stock",
       disabled: !product.inStock,
       onClick: () => {
         const res = addToBag(product, { qty, size: selectedSize });
         if (res.ok) {
-          feedbackEl.textContent = res.reason || "Added to your shopping bag.";
+          feedbackEl.textContent = res.reason || "Added to your cart.";
           shell.openDrawer();
         } else {
           feedbackEl.textContent = res.reason || "Could not add item.";
@@ -307,8 +307,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       ]),
       feedbackEl,
       el("ul", { className: "pdp-trust-list" }, [
-        el("li", { text: config.deliveryNote || "Inside Dhaka 2–3 days · Nationwide 3–5 days" }),
-        el("li", { text: "Cash on Delivery available · Order via WhatsApp" }),
+        el("li", { text: config.deliveryNote || "Inside Dhaka 2–3 days · Nationwide 3–5 days · Cash on Delivery available" }),
+        el("li", { text: "Direct order confirmation & support via WhatsApp" }),
         el("li", { text: config.exchangeNote || "7-day easy exchange policy" }),
       ]),
       el("div", { className: "pdp-accordions" }, [

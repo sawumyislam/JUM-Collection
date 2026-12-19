@@ -62,9 +62,9 @@ export function initSiteShell({ config = {}, activeCategory = "" } = {}) {
     {
       type: "button",
       className: "icon-btn",
-      "aria-label": "Open shopping bag",
+      "aria-label": "Open shopping cart",
     },
-    ["Bag", bagCountBadge],
+    ["Cart", bagCountBadge],
   );
 
   // Slide-over Bag Drawer
@@ -82,18 +82,18 @@ export function initSiteShell({ config = {}, activeCategory = "" } = {}) {
     target: "_blank",
     rel: "noopener noreferrer",
     className: "btn btn-primary",
-    text: "Order Bag via WhatsApp",
+    text: "Order Cart via WhatsApp",
   });
   const clearBagBtn = el("button", {
     type: "button",
     className: "btn btn-outline",
-    text: "Clear Bag",
+    text: "Clear Cart",
     onClick: () => clearBag(),
   });
   const drawerCloseBtn = el("button", {
     type: "button",
     className: "drawer-close-btn",
-    "aria-label": "Close shopping bag",
+    "aria-label": "Close shopping cart",
     text: "×",
   });
 
@@ -103,12 +103,12 @@ export function initSiteShell({ config = {}, activeCategory = "" } = {}) {
       className: "bag-drawer",
       role: "dialog",
       "aria-modal": "true",
-      "aria-label": "Shopping Bag",
+      "aria-label": "Shopping Cart",
       "aria-hidden": "true",
     },
     [
       el("div", { className: "bag-drawer-header" }, [
-        el("h2", { text: "Your Shopping Bag" }),
+        el("h2", { text: "Your Shopping Cart" }),
         drawerCloseBtn,
       ]),
       drawerBody,
@@ -179,7 +179,7 @@ export function initSiteShell({ config = {}, activeCategory = "" } = {}) {
       clearBagBtn.disabled = true;
       drawerBody.appendChild(
         el("div", { className: "state-box" }, [
-          el("h3", { text: "Your bag is empty" }),
+          el("h3", { text: "Your cart is empty" }),
           el("p", {
             text: "Explore Dress, Unstitched Fabrics, Chinese Bags, and Bedsheets to add items.",
           }),

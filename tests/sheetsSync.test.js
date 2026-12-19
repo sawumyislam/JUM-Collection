@@ -173,6 +173,28 @@ describe("createSheetsSyncService", () => {
     assert.equal(store.getAllProducts().length, 1);
     assert.match(store.getSyncStatus().lastSyncError, /HTTP 500/);
 
+    store.close();
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  });
+
+  it("throws a clear config error if GOOGLE_SHEETS_WEB_APP_URL is unset", async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "jum-unconf-"));
+    const store = createProductStore(path.join(tmpDir, "store.db"));
+    await store.loadFromDisk();
+
+    const syncService = createSheetsSyncService({
+      sheetsConfig: { webAppUrl: "", fetchTimeoutMs: 2000 },
+      productStore: store,
+    });
+
+    await assert.rejects(
+      () => syncService.sync(),
+      /GOOGLE_SHEETS_WEB_APP_URL is not configured/,
+    );
+    const pushRes = await syncService.pushMutation("create", { id: "x" });
+    assert.equal(pushRes.synced, false);
+
+    store.close();
     await fs.rm(tmpDir, { recursive: true, force: true });
   });
 });

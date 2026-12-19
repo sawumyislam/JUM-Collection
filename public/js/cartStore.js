@@ -72,7 +72,7 @@ export function addToBag(product, { qty = 1, size = "" } = {}) {
       persistAndNotify();
       return {
         ok: true,
-        reason: `Maximum available stock (${maxStock}) reached in your bag.`,
+        reason: `Maximum available stock (${maxStock}) reached in your cart.`,
       };
     }
     existing.qty = nextQty;
