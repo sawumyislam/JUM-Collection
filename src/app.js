@@ -69,10 +69,15 @@ function createApp({ config, productStore, sheetsSync }) {
   app.use(createAdminRoutes({ adminAuth, sheetsSync, productStore }));
 
   // Serve ONLY public/ so server code, data/, and scripts are never exposed.
+  // Use no-cache so browsers revalidate via ETag and never stick on stale JS/CSS across deploys.
   app.use(
     express.static(config.paths.publicDir, {
       extensions: ["html"],
-      maxAge: config.isProduction ? "1h" : 0,
+      etag: true,
+      maxAge: 0,
+      setHeaders: (res) => {
+        res.setHeader("Cache-Control", "no-cache");
+      },
     }),
   );
 
