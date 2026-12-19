@@ -254,9 +254,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  syncButton?.addEventListener("click", async () => {
-    syncButton.disabled = true;
-    renderStatus({ message: "Syncing products from Google Sheets..." });
+  async function runSheetSync({ isAuto = false } = {}) {
+    if (syncButton) syncButton.disabled = true;
+    renderStatus({
+      message: isAuto
+        ? "Refreshing latest catalog from Google Sheets..."
+        : "Syncing products from Google Sheets...",
+    });
 
     try {
       const response = await fetch("/api/sync-products", { method: "POST" });
@@ -275,13 +279,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (error) {
       console.error(error);
       renderStatus({
-        message: "Sync failed. Please check the server logs.",
+        message: isAuto
+          ? "Could not auto-sync from Google Sheets; showing cached catalog."
+          : "Sync failed. Please check the server logs.",
         isError: true,
       });
     } finally {
-      syncButton.disabled = false;
+      if (syncButton) syncButton.disabled = false;
     }
-  });
+  }
 
-  await Promise.all([refreshSyncStatus(), loadInventory()]);
+  syncButton?.addEventListener("click", () => runSheetSync({ isAuto: false }));
+
+  await loadInventory();
+  await runSheetSync({ isAuto: true });
 });
