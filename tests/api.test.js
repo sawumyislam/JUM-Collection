@@ -116,6 +116,12 @@ describe("loadConfig", () => {
     assert.equal(cfg.publicConfig.whatsappNumber, "8801719133076");
     assert.equal(cfg.admin.usingDefaultAdminCreds, true);
   });
+
+  it("uses /tmp/store.db when running on Vercel", () => {
+    const cfg = loadConfig({ NODE_ENV: "production", VERCEL: "1", ADMIN_USER: "u", ADMIN_PASS: "p" });
+    assert.equal(cfg.isVercel, true);
+    assert.equal(cfg.paths.dbPath, "/tmp/store.db");
+  });
 });
 
 describe("Express app security & catalog APIs", () => {

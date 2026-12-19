@@ -75,15 +75,20 @@ function loadConfig(env = process.env) {
     env.STORE_WHATSAPP_NUMBER || "8801719133076",
   ).replace(/[^\d]/g, "");
 
+  const defaultDbPath = env.VERCEL
+    ? path.join("/tmp", "store.db")
+    : path.join(ROOT_DIR, "data", "store.db");
+
   return {
     nodeEnv,
     isProduction,
+    isVercel: Boolean(env.VERCEL),
     port: Number.isFinite(port) && port > 0 ? port : 3000,
     paths: {
       rootDir: ROOT_DIR,
       publicDir: path.join(ROOT_DIR, "public"),
       dataDir: path.join(ROOT_DIR, "data"),
-      dbPath: env.SQLITE_DB_PATH || path.join(ROOT_DIR, "data", "store.db"),
+      dbPath: env.SQLITE_DB_PATH || defaultDbPath,
       productsJsonPath: path.join(ROOT_DIR, "data", "products.json"),
     },
     admin: {
