@@ -179,16 +179,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  async function safeParseResponse(response) {
+    const text = await response.text();
+    try {
+      return { data: JSON.parse(text), rawText: text };
+    } catch {
+      return { data: null, rawText: text };
+    }
+  }
+
   async function refreshSyncStatus() {
     try {
-      const statusRes = await fetch("/api/sync-status");
+      const statusRes = await fetch("/api/sync-status", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
       if (statusRes.ok) {
-        const status = await statusRes.json();
-        renderStatus({
-          message: "Database status loaded.",
-          status,
-          warnings: status.warnings,
-        });
+        const { data: status } = await safeParseResponse(statusRes);
+        if (status) {
+          renderStatus({
+            message: "Database status loaded.",
+            status,
+            warnings: status.warnings,
+          });
+        }
       }
     } catch {
       // Ignore initial status error
@@ -263,25 +277,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     try {
-      const response = await fetch("/api/sync-products", { method: "POST" });
-      const data = await response.json();
-      renderStatus({
-        message: response.ok
-          ? data.message
-          : data.error || "Sync failed. Please try again.",
-        isError: !response.ok,
-        status: data.status,
-        warnings: data.warnings,
+      const response = await fetch("/api/sync-products", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
       });
-      if (response.ok) {
+      const { data, rawText } = await safeParseResponse(response);
+      if (response.ok && data) {
+        renderStatus({
+          message: data.message,
+          isError: false,
+          status: data.status,
+          warnings: data.warnings,
+        });
         await loadInventory();
+      } else {
+        const detail =
+          data?.error ||
+          (rawText ? rawText.slice(0, 180) : "") ||
+          "Sync failed. Please try again.";
+        renderStatus({
+          message: `HTTP ${response.status}: ${detail}`,
+          isError: true,
+          status: data?.status,
+          warnings: data?.warnings,
+        });
       }
     } catch (error) {
       console.error(error);
       renderStatus({
         message: isAuto
-          ? "Could not auto-sync from Google Sheets; showing cached catalog."
-          : "Sync failed. Please check the server logs.",
+          ? `Could not auto-sync from Google Sheets (${error.message}); showing cached catalog.`
+          : `Sync failed (${error.message}). Please check the server logs.`,
         isError: true,
       });
     } finally {

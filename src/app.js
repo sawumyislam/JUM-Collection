@@ -42,6 +42,9 @@ function createApp({ config, productStore, sheetsSync }) {
 
   app.use((req, res, next) => {
     const normalizedPath = req.path.replace(/\/+$/, "") || "/";
+    if (normalizedPath.endsWith("/package.json")) {
+      return res.status(404).send("Not found.");
+    }
     if (normalizedPath === "/admin.html" || normalizedPath === "/admin") {
       res.setHeader("Cache-Control", "no-store");
       return adminAuth(req, res, next);

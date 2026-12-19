@@ -296,6 +296,8 @@ function createSheetsSyncService({
       try {
         const response = await fetchImpl(sheetsConfig.webAppUrl, {
           signal: controller.signal,
+          redirect: "follow",
+          cache: "no-store",
         });
         const responseText = await response.text();
 

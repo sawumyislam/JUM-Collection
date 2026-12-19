@@ -208,6 +208,7 @@ describe("Express app security & catalog APIs", () => {
     for (const blockedPath of [
       "/src/server.js",
       "/package.json",
+      "/js/package.json",
       "/google-apps-script/Code.gs",
       "/data/products.json",
     ]) {

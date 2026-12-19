@@ -99,6 +99,7 @@ function createAdminRoutes({ adminAuth, sheetsSync, productStore }) {
         message: `${count} product(s) synced from Google Sheets${warningNote}.`,
       });
     } catch (error) {
+      console.error("[sync-products] failed:", error.message);
       return res.status(502).json({
         error: error.message || "Could not sync products from Google Sheets.",
         status: productStore.getSyncStatus(),
